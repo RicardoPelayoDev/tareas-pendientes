@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Misiones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: oklch(0.16 0.012 255);
+    --bg-soft: oklch(0.20 0.014 255);
+    --fg: oklch(0.97 0.003 90);
+    --fg-dim: oklch(0.62 0.01 255);
+    --fg-faint: oklch(0.36 0.012 255);
+    --rule: oklch(0.28 0.012 255);
+    --accent: oklch(0.78 0.13 75);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Instrument Serif", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  #root { height: 100vh; }
+
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 48px 24px;
+  }
+
+  /* ——— Side quests / Misiones secundarias ——— */
+  .side {
+    border-top: 1px solid var(--rule);
+    padding: 22px 0 18px;
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    gap: 28px;
+    align-items: start;
+    position: relative;
+    transition: opacity 280ms ease, filter 280ms ease;
+  }
+  .side.locked { opacity: 0.55; }
+  .side .label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .side .label .lock {
+    color: var(--fg-faint);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .side .label .lock .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fg-faint);
+    margin-right: 8px;
+    transform: translateY(-1px);
+    transition: background 240ms ease, box-shadow 240ms ease;
+  }
+  .side:not(.locked) .label .lock .dot {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .side:not(.locked) .label .lock {
+    color: var(--accent);
+  }
+
+  .side .body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .side .quests {
+    display: flex;
+    flex-direction: column;
+  }
+  .side .quest {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--rule);
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .side.locked .quest { cursor: not-allowed; }
+  .side .quest:last-child { border-bottom: 0; }
+  .side .quest .glyph {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: var(--fg-faint);
+    width: 22px;
+    text-align: center;
+    transition: color 180ms ease;
+  }
+  .side:not(.locked) .quest:hover .glyph { color: var(--accent); }
+  .side .quest.done .glyph { color: var(--accent); }
+  .side .quest .qtext {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.2;
+    color: var(--fg);
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 62%;
+    background-size: 0% 2px;
+    transition: background-size 360ms cubic-bezier(.7,0,.2,1), color 200ms ease;
+  }
+  .side .quest.done .qtext {
+    background-size: 100% 2px;
+    color: var(--fg-faint);
+  }
+  .side .quest .qmeta {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    white-space: nowrap;
+  }
+  .side .quest .qkill {
+    background: transparent;
+    border: 0;
+    color: var(--fg-faint);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0 6px;
+    opacity: 0;
+    transition: opacity 160ms ease, color 160ms ease;
+  }
+  .side .quest:hover .qkill { opacity: 1; }
+  .side .quest .qkill:hover { color: var(--fg); }
+
+  .side .qinput {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .side .qinput .pre {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--fg-faint);
+    letter-spacing: 0.12em;
+  }
+  .side .qinput input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    outline: 0;
+    color: var(--fg);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    padding: 6px 0;
+    letter-spacing: 0.02em;
+    transition: border-color 200ms ease;
+  }
+  .side .qinput input:focus { border-bottom-color: var(--fg-dim); }
+  .side .qinput input::placeholder { color: var(--fg-faint); }
+
+  .side .stat {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    text-align: right;
+    line-height: 1.6;
+    min-width: 90px;
+  }
+  .side .stat .big {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-size: 42px;
+    color: var(--fg);
+    letter-spacing: -0.01em;
+    display: block;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .side:not(.locked) .stat .big { color: var(--accent); }
+
+  .side .empty-q {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--fg-faint);
+    padding: 6px 0;
+  }
+
+  /* ——— Top input bar ——— */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .topbar .marker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    white-space: nowrap;
+  }
+  .topbar .marker .count {
+    color: var(--fg);
+    margin-left: 6px;
+  }
+  .input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 10px 18px;
+    transition: border-color 180ms ease, background 180ms ease;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--fg-dim);
+    background: var(--bg-soft);
+  }
+  .input-wrap .plus {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--fg-dim);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--fg);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    padding: 4px 0;
+    letter-spacing: 0.01em;
+  }
+  .input-wrap input::placeholder {
+    color: var(--fg-faint);
+  }
+  .add-btn {
+    background: transparent;
+    border: 0;
+    color: var(--fg-dim);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 160ms ease;
+  }
+  .add-btn:hover { color: var(--fg); }
+  .add-btn[disabled] { opacity: 0.35; cursor: default; }
+
+  /* ——— Task list (center stage) ——— */
+  .stage {
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+  .stage::-webkit-scrollbar { width: 6px; }
+  .stage::-webkit-scrollbar-thumb {
+    background: var(--rule);
+    border-radius: 3px;
+  }
+  .tasks {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 1.8vh, 22px);
+    width: 100%;
+  }
+
+  .task {
+    position: relative;
+    font-family: "Instrument Serif", serif;
+    font-size: clamp(40px, 6.4vw, 88px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-align: center;
+    color: var(--fg);
+    cursor: pointer;
+    padding: 6px 18px;
+    user-select: none;
+    transition: color 260ms ease, transform 260ms ease, opacity 260ms ease;
+    max-width: 95%;
+    word-break: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .task:hover {
+    color: var(--fg);
+  }
+  .task .text {
+    position: relative;
+    display: inline;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 58%;
+    background-size: 0% 5px;
+    transition: background-size 380ms cubic-bezier(.7,0,.2,1);
+  }
+  .task.done {
+    color: var(--fg-faint);
+    font-style: italic;
+  }
+  .task.done .text {
+    background-size: 100% 5px;
+  }
+
+  .task .index {
+    position: absolute;
+    left: -28px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--fg-faint);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .task:hover .index {
+    opacity: 1;
+    transform: translate(-6px, -50%);
+  }
+
+  .task .delete {
+    position: absolute;
+    right: -34px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: 0;
+    color: var(--fg-faint);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px 8px;
+    opacity: 0;
+    transition: opacity 160ms ease, color 160ms ease;
+  }
+  .task:hover .delete { opacity: 1; }
+  .task .delete:hover { color: var(--fg); }
+
+  /* enter / exit animations */
+  @keyframes slot-in {
+    from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+    to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+  .task { animation: slot-in 320ms cubic-bezier(.2,.7,.2,1) both; }
+
+  /* ——— Empty state ——— */
+  .empty {
+    text-align: center;
+    color: var(--fg-faint);
+  }
+  .empty .big {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-size: clamp(36px, 5.2vw, 64px);
+    color: var(--fg-dim);
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+  .empty .hint {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  /* ——— Bottom rail ——— */
+  .rail {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+  .rail .left { display: flex; gap: 22px; align-items: center; }
+  .rail .filters { display: flex; gap: 14px; }
+  .rail .filter {
+    background: transparent;
+    border: 0;
+    color: var(--fg-faint);
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 160ms ease;
+    border-bottom: 1px solid transparent;
+  }
+  .rail .filter:hover { color: var(--fg-dim); }
+  .rail .filter.active {
+    color: var(--fg);
+    border-bottom-color: var(--fg);
+  }
+  .rail .clear {
+    background: transparent;
+    border: 0;
+    color: var(--fg-faint);
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    transition: color 160ms ease;
+  }
+  .rail .clear:hover { color: var(--fg); }
+  .rail .clear[disabled] { opacity: 0.4; cursor: default; }
+  .rail .toggle-side {
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    color: var(--fg-dim);
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rail .toggle-side:hover { color: var(--fg); border-color: var(--fg-dim); }
+  .rail .toggle-side .eye { font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1; }
+
+  .rail .right { display: flex; gap: 14px; align-items: center; }
+
+  @media (max-width: 720px) {
+    .app { padding: 20px 22px 16px; }
+    .topbar { flex-wrap: wrap; }
+    .topbar .marker { order: 2; width: 100%; }
+    .task .index, .task .delete { display: none; }
+    .side {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .side .stat { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+const STORAGE_KEY = "pendientes.v1";
+const SIDE_STORAGE_KEY = "pendientes.side.v1";
+
+const SEED = [
+  { id: 1, text: "Llamar al dentista", done: false },
+  { id: 2, text: "Comprar café", done: true },
+  { id: 3, text: "Terminar la propuesta", done: false },
+];
+
+const SIDE_SEED = [
+  { id: 101, text: "Regar las plantas", done: false },
+  { id: 102, text: "Ordenar el escritorio", done: false },
+  { id: 103, text: "Leer 20 páginas", done: false },
+];
+
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return SEED;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return SEED;
+    return parsed;
+  } catch (e) {
+    return SEED;
+  }
+}
+
+function loadSide() {
+  try {
+    const raw = localStorage.getItem(SIDE_STORAGE_KEY);
+    if (!raw) return SIDE_SEED;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return SIDE_SEED;
+    return parsed;
+  } catch (e) {
+    return SIDE_SEED;
+  }
+}
+
+function App() {
+  const [tasks, setTasks] = useState(loadTasks);
+  const [side, setSide] = useState(loadSide);
+  const [draft, setDraft] = useState("");
+  const [sideDraft, setSideDraft] = useState("");
+  const [filter, setFilter] = useState("all"); // all | open | done
+  const [showSide, setShowSide] = useState(() => {
+    try {
+      const v = localStorage.getItem("pendientes.showSide");
+      return v === null ? true : v === "1";
+    } catch (e) { return true; }
+  });
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    try { localStorage.setItem("pendientes.showSide", showSide ? "1" : "0"); } catch (e) {}
+  }, [showSide]);
+
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+  }, [tasks]);
+
+  useEffect(() => {
+    try { localStorage.setItem(SIDE_STORAGE_KEY, JSON.stringify(side)); } catch (e) {}
+  }, [side]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "/" && document.activeElement !== inputRef.current) {
+        e.preventDefault();
+        inputRef.current && inputRef.current.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const addTask = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setTasks((t) => [...t, { id: Date.now() + Math.random(), text, done: false }]);
+    setDraft("");
+  };
+
+  const toggleTask = (id) => {
+    setTasks((t) => t.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
+  };
+
+  const deleteTask = (id) => {
+    setTasks((t) => t.filter((x) => x.id !== id));
+  };
+
+  const clearDone = () => {
+    setTasks((t) => t.filter((x) => !x.done));
+  };
+
+  const visible = useMemo(() => {
+    if (filter === "open") return tasks.filter((t) => !t.done);
+    if (filter === "done") return tasks.filter((t) => t.done);
+    return tasks;
+  }, [tasks, filter]);
+
+  const openCount = tasks.filter((t) => !t.done).length;
+  const doneCount = tasks.filter((t) => t.done).length;
+  const sideOpen = side.filter((s) => !s.done).length;
+  const sideDone = side.filter((s) => s.done).length;
+
+  // Secondaries unlock when there are no open primaries — either all completed,
+  // or no primaries exist at all.
+  const unlocked = openCount === 0;
+
+  // If there are no open primaries (either cleared all or never had any),
+  // auto-show secondaries regardless of the user toggle.
+  const forceShowSide = openCount === 0;
+  const effectiveShowSide = showSide || forceShowSide;
+
+  const addSide = () => {
+    const text = sideDraft.trim();
+    if (!text) return;
+    setSide((s) => [...s, { id: Date.now() + Math.random(), text, done: false }]);
+    setSideDraft("");
+  };
+  const toggleSide = (id) => {
+    if (!unlocked) return;
+    setSide((s) => s.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
+  };
+  const deleteSide = (id) => {
+    setSide((s) => s.filter((x) => x.id !== id));
+  };
+
+  return (
+    <div className="app" data-screen-label="01 Misiones">
+      {/* ——— Input arriba ——— */}
+      <div className="topbar">
+        <div className="marker">
+          Misiones <span className="count">{String(openCount).padStart(2, "0")}</span>
+        </div>
+        <div className="input-wrap">
+          <span className="plus">+</span>
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") addTask(); }}
+            placeholder="agregar misión — enter para guardar"
+            spellCheck={false}
+            autoFocus
+          />
+          <button className="add-btn" onClick={addTask} disabled={!draft.trim()}>
+            agregar
+          </button>
+        </div>
+      </div>
+
+      {/* ——— Tareas centradas ——— */}
+      <div className="stage">
+        {visible.length === 0 ? (
+          <div className="empty">
+            <div className="big">
+              {filter === "done"
+                ? "nada completado aún"
+                : filter === "open"
+                ? "todo limpio."
+                : "sin misiones."}
+            </div>
+            <div className="hint">
+              escribe arriba para empezar &nbsp;·&nbsp; presiona <span style={{color:"var(--fg-dim)"}}>/</span> para enfocar
+            </div>
+          </div>
+        ) : (
+          <div className="tasks">
+            {visible.map((task, i) => (
+              <div
+                key={task.id}
+                className={"task" + (task.done ? " done" : "")}
+                onClick={() => toggleTask(task.id)}
+                title={task.done ? "click para reactivar" : "click para tachar"}
+              >
+                <span className="index">{String(i + 1).padStart(2, "0")}</span>
+                <span className="text">{task.text}</span>
+                <button
+                  className="delete"
+                  onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
+                  aria-label="eliminar"
+                >×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ——— Misiones secundarias ——— */}
+      {effectiveShowSide && (
+      <div className={"side" + (unlocked ? "" : " locked")}>
+        <div className="label">
+          <div>Misiones<br/>secundarias</div>
+          <div className="lock">
+            <span className="dot"></span>
+            {unlocked
+              ? "desbloqueado"
+              : tasks.length === 0
+                ? "agrega una principal"
+                : `faltan ${openCount} principal${openCount === 1 ? "" : "es"}`}
+          </div>
+        </div>
+
+        <div className="body">
+          <div className="quests">
+            {side.length === 0 ? (
+              <div className="empty-q">aún sin misiones secundarias.</div>
+            ) : (
+              side.map((q, i) => (
+                <div
+                  key={q.id}
+                  className={"quest" + (q.done ? " done" : "")}
+                  onClick={() => toggleSide(q.id)}
+                  title={!unlocked ? "completa las principales primero" : q.done ? "destachar" : "tachar"}
+                >
+                  <span className="glyph">{q.done ? "✓" : "◇"}</span>
+                  <span className="qtext">{q.text}</span>
+                  <button
+                    className="qkill"
+                    onClick={(e) => { e.stopPropagation(); deleteSide(q.id); }}
+                    aria-label="eliminar"
+                  >×</button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="qinput">
+            <span className="pre">+ side</span>
+            <input
+              value={sideDraft}
+              onChange={(e) => setSideDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") addSide(); }}
+              placeholder="agregar misión secundaria"
+              spellCheck={false}
+            />
+          </div>
+        </div>
+
+        <div className="stat">
+          <span className="big">{String(sideDone).padStart(2, "0")}<span style={{color:"var(--fg-faint)"}}>/{String(side.length).padStart(2,"0")}</span></span>
+          completadas
+        </div>
+      </div>
+      )}
+
+      {/* ——— Filtros + estadística ——— */}
+      <div className="rail">
+        <div className="left">
+          <div className="filters">
+            <button
+              className={"filter" + (filter === "all" ? " active" : "")}
+              onClick={() => setFilter("all")}
+            >Todas · {tasks.length}</button>
+            <button
+              className={"filter" + (filter === "open" ? " active" : "")}
+              onClick={() => setFilter("open")}
+            >Activas · {openCount}</button>
+            <button
+              className={"filter" + (filter === "done" ? " active" : "")}
+              onClick={() => setFilter("done")}
+            >Hechas · {doneCount}</button>
+          </div>
+        </div>
+        <div className="right">
+          {!forceShowSide && (
+            <button
+              className="toggle-side"
+              onClick={() => setShowSide((v) => !v)}
+              title={showSide ? "ocultar secundarias para enfocarte" : "mostrar secundarias"}
+            >
+              <span className="eye">{showSide ? "◉" : "○"}</span>
+              {showSide ? "Ocultar secundarias" : "Mostrar secundarias"}
+            </button>
+          )}
+          <button className="clear" onClick={clearDone} disabled={doneCount === 0}>
+            Limpiar completadas
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
